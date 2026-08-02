@@ -60,7 +60,9 @@ function createUiHost(browser, onload, toTopContent) {
             return;
         }
         ifr.contentWindow.postMessage({surfingkeys_frontend_data: _message}, frontEndURL);
-        if (['showStatus', 'showEditor', 'openOmnibar', 'openFinder', 'chooseTab'].indexOf(_message.action) !== -1) {
+        // commands flagged with activateContent take over the input focus,
+        // so their sender becomes the active content window
+        if (_message.activateContent) {
             if (!activeContent || activeContent.key !== from.key) {
                 const reason = `${_message.action}@${performance.now()}`;
                 if (activeContent) {

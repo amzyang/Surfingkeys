@@ -74,7 +74,7 @@ describe('ui host relay', () => {
     });
 
     it('takes no answer for the content side from page script', () => {
-        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar'});
+        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar', activateContent: true});
         toTopContent.mockClear();
 
         post({surfingkeys_uihost_data: {toContent: true, action: 'executeUserCommand', name: 'x'}});
@@ -82,7 +82,7 @@ describe('ui host relay', () => {
     });
 
     it('takes no answer from a frame posing as the frontend but not of its origin', () => {
-        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar'});
+        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar', activateContent: true});
         toTopContent.mockClear();
 
         // what a page that pointed the frontend iframe at a page of its own could do
@@ -92,7 +92,7 @@ describe('ui host relay', () => {
     });
 
     it('takes no answer from a sandboxed frame, whose origin is "null"', () => {
-        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar'});
+        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar', activateContent: true});
         toTopContent.mockClear();
 
         post({surfingkeys_uihost_data: {toContent: true, action: 'executeUserCommand'}},
@@ -101,7 +101,7 @@ describe('ui host relay', () => {
     });
 
     it('delivers the frontend\'s answer to the frame that is using it', () => {
-        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar'});
+        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar', activateContent: true});
         expect(toTopContent).toHaveBeenCalledWith(expect.objectContaining({action: 'activated'}));
 
         const answer = {toContent: true, action: 'getPageText', id: 'q1'};
@@ -110,7 +110,7 @@ describe('ui host relay', () => {
     });
 
     it('answers a child frame through the background, by the document it named', () => {
-        uiHost.receiveFromFrame({toFrontend: true, action: 'openOmnibar'}, 3, 'd3');
+        uiHost.receiveFromFrame({toFrontend: true, action: 'openOmnibar', activateContent: true}, 3, 'd3');
         const answer = {toContent: true, action: 'getPageText', id: 'q1'};
         post({surfingkeys_uihost_data: answer}, {origin: EXTENSION, source: ifr.contentWindow});
 
@@ -121,9 +121,18 @@ describe('ui host relay', () => {
         expect(toTopContent).not.toHaveBeenCalledWith(answer);
     });
 
+    it('leaves the active frame alone for a command that does not ask for the input focus', () => {
+        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar', activateContent: true});
+        toTopContent.mockClear();
+
+        uiHost.receiveFromFrame({toFrontend: true, action: 'showStatus'}, 3, 'd3');
+        expect(toTopContent).not.toHaveBeenCalledWith(expect.objectContaining({action: 'deactivated'}));
+        expect(relayedToFrames()).toEqual([]);
+    });
+
     it('moves the frontend from the top frame to a child frame that opens it', () => {
-        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar'});
-        uiHost.receiveFromFrame({toFrontend: true, action: 'openFinder'}, 3, 'd3');
+        uiHost.receiveFromTop({toFrontend: true, action: 'openOmnibar', activateContent: true});
+        uiHost.receiveFromFrame({toFrontend: true, action: 'openFinder', activateContent: true}, 3, 'd3');
 
         expect(toTopContent).toHaveBeenLastCalledWith(expect.objectContaining({action: 'deactivated'}));
         expect(relayedToFrames().map((m) => m.message.action)).toEqual(['activated']);
