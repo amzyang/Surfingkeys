@@ -44,11 +44,17 @@ function createFront(insert, normal, hints, visual, browser) {
     }
 
     // The top frame's relay, created on first use. Not for what does not need one:
-    // hiding a keystroke nobody was shown, or anything before document.body exists,
-    // which the frontend iframe cannot be attached without (#2132).
+    // hiding a keystroke nobody was shown, or clearing an already empty status.
     function withUiHost(message, cb) {
         if (!frontendPromise) {
-            if (message.action === "hideKeystroke" || document.body === null) {
+            if (message.action === "hideKeystroke"
+                || (message.action === "showStatus" && (!message.contents || message.contents.every((c) => !c)))) {
+                return;
+            }
+            // the iframe cannot be attached before document.body exists (#2132),
+            // queue what was issued by then instead of dropping it
+            if (document.body === null) {
+                whenBodyReady(() => withUiHost(message, cb));
                 return;
             }
             newFrontEnd();
@@ -57,6 +63,26 @@ function createFront(insert, normal, hints, visual, browser) {
     }
 
     var _callbacks = {};
+    var _pendingBodyCommands = null;
+    function whenBodyReady(cb) {
+        if (document.body) {
+            cb();
+            return;
+        }
+        if (_pendingBodyCommands === null) {
+            _pendingBodyCommands = [];
+            const observer = new MutationObserver(() => {
+                if (document.body) {
+                    observer.disconnect();
+                    const pending = _pendingBodyCommands;
+                    _pendingBodyCommands = null;
+                    pending.forEach((cmd) => cmd());
+                }
+            });
+            observer.observe(document.documentElement, {childList: true});
+        }
+        _pendingBodyCommands.push(cb);
+    }
     self.command = function(args, successById) {
         args.toFrontend = true;
         args.origin = getDocumentOrigin();
@@ -944,10 +970,12 @@ function createFront(insert, normal, hints, visual, browser) {
             clearTimeout(uiHostDetaching);
             uiHostDetaching = undefined;
         }
-        if (!frontendPromise) {
-            newFrontEnd();
-        }
-        Mode.showStatus();
+        whenBodyReady(function() {
+            if (!frontendPromise) {
+                newFrontEnd();
+            }
+            Mode.showStatus();
+        });
     };
 
     self.detach = function() {
