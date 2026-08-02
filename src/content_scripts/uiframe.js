@@ -139,9 +139,6 @@ function createUiHost(browser, onload, toTopContent) {
                 document.body.style.overflowY = _origOverflowY;
             }
         } else {
-            if (browser.focusFrontend) {
-                browser.focusFrontend(ifr);
-            }
             if (document.body) {
                 document.body.style.animationFillMode = "none";
                 if (_origOverflowY === undefined) {

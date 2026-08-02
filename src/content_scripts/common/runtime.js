@@ -144,7 +144,6 @@ const runtime = (function() {
             editableBodyCare: true,
             enableAutoFocus: true,
             enableEmojiInsertion: false,
-            experiment: false,
             focusFirstCandidate: false,
             focusOnSaved: true,
             hintAlign: "center",
