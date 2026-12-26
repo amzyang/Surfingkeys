@@ -36,7 +36,7 @@ function createFront(insert, normal, hints, visual, browser) {
 
     function newFrontEnd() {
         frontendPromise = new Promise(function (resolve, reject) {
-            createUiHost((res) => {
+            createUiHost(browser, (res) => {
                 resolve(res);
                 applyUserSettings();
             }, receiveFromUiHost);
